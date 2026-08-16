@@ -2,11 +2,12 @@
  * Project and git status at a glance, browser half. One entry into a slot the
  * harness already declares, over one poll:
  *
- * - `conversation.session.header.utilities` (ui-conversation) — the readout at
- *   the far right of the conversation header: the current project's name, and
- *   beside it the git branch with the counts of what has changed. The row the
- *   slot renders in is the header's trailing cluster, so a high `order` is
- *   what keeps the readout flush against the right edge of the window.
+ * - `conversation.session.header.utilities` (ui-conversation) — the readout in
+ *   the conversation header, just left of the harness's own Session log
+ *   export button: the current project's name, and beside it the git branch
+ *   with the counts of what has changed. The slot renders in the header's
+ *   trailing cluster; an `order` below the harness's default keeps the readout
+ *   left of the log button rather than right of it.
  *
  * Nothing here is a harness change: the slot is a published seat, the
  * registration goes through `slots.inject()` (which waits for the declaration,
@@ -51,15 +52,14 @@ const NS = 'omdsh-status'
 /**
  * Where the readout sits among the header's utilities.
  *
- * The utilities row is the header's trailing cluster — it already hugs the
- * right edge — and entries render in ascending order, so a high order is what
- * keeps this readout the rightmost thing in it. The harness's own utility
- * (the log export) registers at the default order, and nothing this package
- * knows of uses the band above 100; a deployment that later installs
- * something even further right may renumber, which is the slot system's
- * stated answer to "as far right as possible".
+ * The harness's own utility (the Session log export button) registers at the
+ * default order, and entries render in ascending order — so an order below
+ * the default keeps this readout on its LEFT: project and branch first, the
+ * export button last. Nothing this package knows of uses the band below zero;
+ * a deployment that later installs something even further left may renumber,
+ * which is the slot system's stated answer to "just left of the log button".
  */
-export const UTILITIES_ORDER = 100
+export const UTILITIES_ORDER = -1
 
 /** Required services (cordis fiber inject). */
 export const inject = ['slots', 'sessions', 'workspaces', 'locale']

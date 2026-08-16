@@ -3,13 +3,13 @@
 English | [中文](README.zh.md)
 
 Which project, which branch, how much has moved — at a glance. This plugin
-puts the current conversation's project name and its git state at the far
-right of the conversation header in the
+puts the current conversation's project name and its git state in the
+conversation header of the
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) web GUI's
-Work window:
+Work window, just left of the Session log export button:
 
 ```
- export    omdsh-plugins   ⎇ main ↑1 +2 ~3 ?1
+  omdsh-plugins   ⎇ main ↑1 +2 ~3 ?1    export
 ```
 
 The project name is the title of the workspace the conversation lives in (the
@@ -24,7 +24,7 @@ and why the figures are stale when a refresh failed.
 
 | Surface | Where it comes from |
 |---|---|
-| The readout at the right edge of the conversation header | `conversation.session.header.utilities`, ui-conversation's trailing row — `order: 100` keeps it rightmost |
+| The readout left of the Session log button in the conversation header | `conversation.session.header.utilities`, ui-conversation's trailing row — `order: -1` keeps it left of the harness's default-order utilities |
 | `GET /omdsh-status/status` | `webServer`, behind the same browser-trust fence as the `/api` gateway |
 
 There is no settings namespace. Nothing here needs a person's decision — the

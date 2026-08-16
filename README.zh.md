@@ -4,10 +4,11 @@
 
 哪个项目、哪个分支、动了多少 —— 一眼的事。这个插件在
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 网页界面的
-Work 窗口里，把当前会话所在项目的名称和它的 git 状态放在会话顶栏的最右端：
+Work 窗口里，把当前会话所在项目的名称和它的 git 状态放在会话顶栏里
+Session log 导出按钮的左边：
 
 ```
- ⬇ 导出    omdsh-plugins   ⎇ main ↑1 +2 ~3 ?1
+  omdsh-plugins   ⎇ main ↑1 +2 ~3 ?1    ⬇ 导出
 ```
 
 项目名取自会话所在的 workspace（就是侧边栏里那个组的标题）；它旁边是当前分支，
@@ -20,7 +21,7 @@ Work 窗口里，把当前会话所在项目的名称和它的 git 状态放在�
 
 | 界面 | 从哪来 |
 |---|---|
-| 会话顶栏右端那个读数 | `conversation.session.header.utilities`，ui-conversation 的尾部操作行 —— `order: 100` 让它排在这一行的最右 |
+| 会话顶栏里 Session log 按钮左边的读数 | `conversation.session.header.utilities`，ui-conversation 的尾部操作行 —— `order: -1` 让它排在默认顺序的 Session log 导出按钮左边 |
 | `GET /omdsh-status/status` | `webServer`，后面是与 `/api` 网关完全相同的浏览器信任检查 |
 
 没有设置项。这个插件没有一件需要人决定的事 —— 项目名是 workspace 自己的标题，
