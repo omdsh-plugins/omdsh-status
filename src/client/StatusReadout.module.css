@@ -1,0 +1,78 @@
+/* The readout, in the session header's utilities row.
+
+   Everything below is design tokens rather than literals, because this row is
+   shared: the readout sits beside the harness's own header controls, and a
+   hard-coded grey that looked right in one theme would be visibly a different
+   grey from its neighbours in the other. */
+
+.root {
+  display: inline-flex;
+  align-items: center;
+  /* Two objects at most (project, git), wide enough not to read as one. */
+  gap: 10px;
+  min-height: 22px;
+  /* The header row's own quiet weight: this reports, it does not invite. */
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  /* A readout, not a control: nothing here is pressable, and a caret over it
+     would say otherwise. Selecting the text to copy it stays possible. */
+  cursor: default;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.glyph {
+  flex: none;
+  /* Optically centred against the text beside it: the glyphs are drawn on a
+     16 box and the row's text sits on an 18px line. */
+  margin-top: -1px;
+  color: var(--dsw-alias-label-quaternary, var(--dsw-alias-label-tertiary));
+}
+
+/* The project name shares the row with the harness's own controls, so a long
+   one must give up space rather than push them out of the header. The full
+   directory lives in the tooltip. */
+.title {
+  color: var(--dsw-alias-label-secondary);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.branch {
+  color: var(--dsw-alias-label-secondary);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.count {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* The one alarm: the tree has unmerged entries. Only that count is tinted —
+   everything else is ordinary work, and a row where every glyph shouted
+   would need a legend the header has no room for. */
+.alarm {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+/* A poll that failed, with the previous figures still up. Dimmed rather than
+   blanked: they are the last true reading, and the tooltip says so. */
+.stale {
+  opacity: 0.55;
+}
