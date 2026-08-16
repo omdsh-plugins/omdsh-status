@@ -4,3 +4,6 @@ dist/
 coverage/
 *.tsbuildinfo
 .DS_Store
+
+# pnpm drops its content-addressable store here when no global store is configured.
+.pnpm-store/
