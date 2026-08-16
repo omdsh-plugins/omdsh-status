@@ -2,10 +2,11 @@
 
 English | [中文](README.zh.md)
 
-Which project, which branch, how much has moved — at a glance. This plugin puts
-the current conversation's project name and its git state at the far right of
-the conversation header in the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
-web GUI's Work window:
+Which project, which branch, how much has moved — at a glance. This plugin
+puts the current conversation's project name and its git state at the far
+right of the conversation header in the
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) web GUI's
+Work window:
 
 ```
  export    omdsh-plugins   ⎇ main ↑1 +2 ~3 ?1
@@ -19,7 +20,7 @@ one count drawn in the alarm colour, because a row where every glyph shouts
 says nothing. The tooltip carries the full directory, every count in words,
 and why the figures are stale when a refresh failed.
 
-## What it provides
+## What it adds
 
 | Surface | Where it comes from |
 |---|---|
@@ -30,7 +31,7 @@ There is no settings namespace. Nothing here needs a person's decision — the
 project name is the workspace's own title, the git counts are the working
 directory's own state, and the poll cadence is fixed.
 
-## Where the readout comes from
+## How the readout is assembled
 
 Each half reads from whoever already knows:
 
@@ -50,7 +51,7 @@ page for two seconds, a visible page re-asks every four seconds, background
 tabs ask nothing, and cold sessions resolve their directory through the
 cached persistence listing.
 
-### When pieces are missing
+## When pieces are missing
 
 - **The directory is not in a repository, git is not installed, or the command
   times out.** The readout shows the project name alone, and the tooltip says
@@ -62,31 +63,59 @@ cached persistence listing.
   header is gone, so the readout is too — it lives on the header, it does not
   chase windows. Switch back to Work and it returns.
 
-Every service either half injects — `webServer`, `webRuntime`, `sessions` on
-the host; `slots`, `sessions`, `workspaces`, `locale` on the page — is a
-harness service, and the seat registers through `slots.inject`. No plugin in
-the collection is a prerequisite: a profile with only this one installed
-starts and works.
-
-## Installation
+## Install
 
 ```sh
-dsh plugin --profile web add github:omdsh-plugins/omdsh-status
+dsh plugin --profile web add @omdsh-plugins/omdsh-status
 ```
 
-Refresh the page. Removing it takes the readout, the route, and the poll with
-it — the harness itself is untouched.
+Or from a checkout — the form an unpublished build needs:
 
-## Development
+```sh
+pnpm install && pnpm run build
+dsh plugin --profile web add "$PWD"
+```
+
+Remove it the same way:
+
+```sh
+dsh plugin --profile web remove @omdsh-plugins/omdsh-status
+```
+
+**Nothing here is a precondition.** Every service either half injects —
+`webServer`, `webRuntime`, `sessions` on the host; `slots`, `sessions`,
+`workspaces`, `locale` on the page — is a harness service, and the seat
+registers through `slots.inject`. A profile with only this plugin installed
+starts and works: without a git repository it shows the project name alone,
+and without a conversation it shows nothing. Removing it takes the readout,
+the route, and the poll with it — the harness itself is untouched.
+
+## Commands
 
 ```sh
 pnpm install
-pnpm run build && pnpm run typecheck && pnpm test
+pnpm run build                                  # tsdown bundles the host and browser halves
+pnpm run typecheck
+pnpm run test
 pnpm run harness:local <path-to-harness-checkout>   # while developing against a checkout
 pnpm run harness:npm                                # back to the registry pin before committing
+pnpm run check:harness-pin                          # fails while any harness dep is still linked
 ```
 
 The pure logic (porcelain parsing, project derivation, polling rules, route
 behaviour) tests under plain node; the browser-side slot registration cannot
 run against a published harness pin because published packages ship no
 sources — that half is exercised under `harness:local`.
+
+## Known limitations
+
+- **The seat is borrowed.** The readout lives on the conversation header's
+  trailing row, which the harness hides while a conversation is still blank
+  and which Code mode replaces with a terminal. In both states the readout is
+  simply not drawn — it degrades to nothing rather than to something wrong.
+- **The counts are a poll, not a stream.** A change shows up on the next poll,
+  so the badge can be up to a few seconds behind the index, and a poll that
+  fails keeps the previous figures dimmed until one succeeds.
+- **"No git" is one wide net.** Git not installed, a repository it refuses to
+  touch (dubious ownership), or a `git status` that outlives its timeout all
+  read as "not a git repository" — the tooltip does not distinguish them.

@@ -10,23 +10,23 @@ Work 窗口里，把当前会话所在项目的名称和它的 git 状态放在�
  ⬇ 导出    omdsh-plugins   ⎇ main ↑1 +2 ~3 ?1
 ```
 
-项目名取自你注册的 workspace（就是侧边栏里那个组的标题）；它旁边是当前分支，和
-领先/落后、已暂存、已修改、未跟踪、冲突这几项里非零的那几个计数。什么都不动的时
-候就只有分支名；有冲突的时候，只有冲突那一个数字是红的 —— 一行里每个符号都喊叫
-的读数，等于什么都没说。悬停可以看到完整目录、每一项的字面解释，以及刷新失败的
+项目名取自会话所在的 workspace（就是侧边栏里那个组的标题）；它旁边是当前分支，
+和领先/落后、已暂存、已修改、未跟踪、冲突这几项里非零的那几个计数。什么都不动的
+时候就只有分支名；有冲突的时候，只有冲突那一个数字是红的 —— 一行里每个符号都喊
+叫的读数，等于什么都没说。悬停可以看到完整目录、每一项的字面解释，以及刷新失败的
 原因。
 
 ## 它提供什么
 
 | 界面 | 从哪来 |
 |---|---|
-| 会话顶栏右端那个读数 | `conversation.session.header.utilities`，ui-conversation 的尾部操作行，`order: 100` 让它排在这一行的最右 |
+| 会话顶栏右端那个读数 | `conversation.session.header.utilities`，ui-conversation 的尾部操作行 —— `order: 100` 让它排在这一行的最右 |
 | `GET /omdsh-status/status` | `webServer`，后面是与 `/api` 网关完全相同的浏览器信任检查 |
 
 没有设置项。这个插件没有一件需要人决定的事 —— 项目名是 workspace 自己的标题，
 git 计数是工作目录自己的状态，轮询节奏是固定的。
 
-## 读数从哪来
+## 读数是怎么来的
 
 两半边各管一半，管的方式都是"问已经知道的人"：
 
@@ -42,38 +42,64 @@ git 计数是工作目录自己的状态，轮询节奏是固定的。
 开销是省着的：同一个目录的 git 结果缓存两秒，所有打开的标签页共用；页面每四秒轮
 询一次，切到后台的标签页不轮询；冷会话的工作目录从持久化列表里读，同样缓存。
 
-### 少了几样东西时它怎么办
+## 少了几样东西时
 
-- **目录不在 git 仓库里，或者机器上没装 git，或者 `git status` 超时。** 读数只剩
-  项目名，tooltip 说明"不是 git 仓库"。这些都不是错误 —— "这里没有 git"就是诚实
-  的答案。
+- **目录不在 git 仓库里，机器上没装 git，或者 `git status` 超时。** 读数只剩项目
+  名，tooltip 说明"不是 git 仓库"。这些都不是错误 —— "这里没有 git"就是诚实的答
+  案。
 - **没有会话在选，或者会话不属于任何 workspace。** 读数整个不画。空白状态本来就
   还没有项目可报。
 - **Code 模式把会话列换成了终端。** 顶栏整个不在，读数也就不在 —— 它挂在顶栏
   上，不跟踪任何窗口。回到 Work 模式它就回来。
 
-两个半边 inject 的服务 —— host 侧是 `webServer`、`webRuntime`、`sessions`，页面
-侧是 `slots`、`sessions`、`workspaces`、`locale` —— 全是 harness 自己的，落脚点
-也走 `slots.inject`。这个集合里没有任何一个插件是它的前提：只装了它的 profile 照
-样能启动。
-
 ## 安装
 
 ```sh
-dsh plugin --profile web add github:omdsh-plugins/omdsh-status
+dsh plugin --profile web add @omdsh-plugins/omdsh-status
 ```
 
-装完刷新页面。删掉它，读数、路由、轮询一起消失，harness 一个字节都没改。
+或者从 checkout 装，这是还没发布的构建需要的形式：
 
-## 开发
+```sh
+pnpm install && pnpm run build
+dsh plugin --profile web add "$PWD"
+```
+
+卸掉也是同一条路：
+
+```sh
+dsh plugin --profile web remove @omdsh-plugins/omdsh-status
+```
+
+**这里没有任何插件是前提。** 两个半边 inject 的服务 —— host 侧是 `webServer`、
+`webRuntime`、`sessions`，页面侧是 `slots`、`sessions`、`workspaces`、`locale`
+—— 全是 harness 自己的，落脚点也走 `slots.inject`。只装了它的 profile 照样能启
+动：没有 git 仓库就只显示项目名，没有会话就什么都不显示。卸掉它，读数、路由、轮
+询一起消失，harness 一个字节都没改。
+
+## 命令
 
 ```sh
 pnpm install
-pnpm run build && pnpm run typecheck && pnpm test
-pnpm run harness:local <path-to-harness-checkout>   # 对着本地 harness 开发时
+pnpm run build                                  # tsdown 打包宿主半边和浏览器半边
+pnpm run typecheck
+pnpm run test
+pnpm run harness:local <path-to-harness-checkout>   # 对着本地 harness checkout 开发时
 pnpm run harness:npm                                # 提交前切回 registry pin
+pnpm run check:harness-pin                          # 还有 harness 依赖在 link 状态就失败
 ```
 
 纯逻辑（porcelain 解析、项目导出、轮询规则、路由行为）用 node 就能测；浏览器侧的
 插槽注册对着已发布的 harness pin 跑不了，因为发布包不带源码 —— 那部分走
 `harness:local`。
+
+## 已知限制
+
+- **座位是借来的。** 读数挂在会话顶栏的尾部操作行上，而顶栏在会话还空着的时候被
+  harness 整个藏起来，Code 模式又把它换成终端。这两种状态下读数就是不画 —— 它退
+  化成"什么都不显示"，而不是"显示错的东西"。
+- **计数是轮询，不是流。** 改动要到下一轮轮询才出现，所以读数最多落后索引几秒；
+  一轮失败就保留上一组数字并调暗，直到某轮成功。
+- **"没有 git"是一张很宽的网。** 没装 git、仓库拒绝被读取（dubious ownership）、
+  或者 `git status` 超时，读出来都是"不是 git 仓库" —— tooltip 不区分这几种情
+  况。
