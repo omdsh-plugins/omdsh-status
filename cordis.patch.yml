@@ -1,0 +1,31 @@
+# The omdsh-status bundle patch: one row, inserted over whatever the profile
+# already composed.
+#
+# This package is a PROFILE LAYER, not a harness edit. `dsh plugin --profile
+# web add @omdsh-plugins/omdsh-status` installs it into the profile directory
+# and appends it to `dsh.profile.bundles`, so this file is applied after
+# `@deepseek-ai/dsh-base` and `@deepseek-ai/dsh-web-app` — the harness tree
+# stays exactly as it shipped, and removing the plugin removes the row with
+# it.
+#
+# The row is dual-face, the ordinary `dsh.client` shape:
+#
+#   - node half (`lib/index.js`, loaded here) serves one route under
+#     `/omdsh-status` that reports the git state of a session's working
+#     directory. It runs `git status` in the harness host process, so no git
+#     detail ever reaches the browser except the handful of numbers the badge
+#     draws;
+#   - browser half (`lib/client.js`) is picked up by `dsh-client-modules`,
+#     which scans every loader entry for a `dsh.client` declaration — an
+#     out-of-tree row is found exactly like an in-box one.
+#
+# `sessions` and `workspaces` are browser-plane services the web-app bundle
+# already composes, and `webServer`, `webRuntime`, and `sessions` are
+# host-plane services the base bundle composes; the loader resolves this row
+# after them. On a surface with no browser (the TUI, headless) the client half
+# is never fetched and the node half only serves a route nobody calls, which
+# is correct: there is nothing here to show.
+
+- insert:
+    - id: omdsh-status
+      name: '@omdsh-plugins/omdsh-status'
