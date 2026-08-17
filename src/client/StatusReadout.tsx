@@ -23,9 +23,12 @@
  * [modes](./modes.ts)). While the first git answer is in flight the git half
  * is simply absent rather than three dashes flickering in. And a directory
  * outside any repository shows the project name alone: "no git" is the
- * tooltip's business, not the row's — except above the composer, where the
- * project name is already on screen and a readout with nothing to add draws
- * nothing at all.
+ * tooltip's business, not the row's.
+ *
+ * One component, and it takes no argument for which seat it is in: the
+ * stand-in stands on the header row's own pixels ([seats](./seats.tsx)), so
+ * drawing anything different there would be the same readout disagreeing with
+ * itself across a state change nobody asked for.
  * @module @omdsh-plugins/omdsh-status/src/client/StatusReadout
  */
 
@@ -41,16 +44,7 @@ import css from './StatusReadout.module.css'
 /** Copy for this plugin's namespace. */
 type T = TranslateNS<'omdsh-status'>
 
-/**
- * What the readout draws, whichever seat is drawing it.
- *
- * The seat changes what is worth saying. In the header the readout is the only
- * thing naming the project, so it names it. Above the composer it stands on
- * the hero screen, one line under that screen's own workspace chip — so it says
- * the half the chip does not: the branch and the counts. Repeating the project
- * name a line below itself is noise, and a git-less directory has nothing to
- * add there at all.
- */
+/** What the readout draws, in either of the two seats that draw it. */
 export interface StatusReadoutProps {
   /** The derived project. */
   project: ProjectState
@@ -58,8 +52,6 @@ export interface StatusReadoutProps {
   state: StatusState
   /** Copy. */
   t: T
-  /** Where it is being drawn. */
-  seat?: 'header' | 'dock'
 }
 
 /** One change-count cell in the compact row: a glyph, a number, a tone. */
@@ -125,15 +117,11 @@ function hintOf(project: ProjectState, state: StatusState, t: T): string {
  * @param props - see {@link StatusReadoutProps}.
  * @returns the readout, or nothing while no conversation names a project.
  */
-export function StatusReadout({ project, state, t, seat = 'header' }: StatusReadoutProps) {
+export function StatusReadout({ project, state, t }: StatusReadoutProps) {
   if (project.title === undefined) return null
 
   const git = state.git
   const drawing = git !== undefined && git !== null ? git : undefined
-  // Above the composer the project is already named a line up, so this seat
-  // exists to add the git half — and adds nothing when there is none.
-  const named = seat === 'header'
-  if (!named && drawing === undefined) return null
   const stale = state.error !== undefined
   const cells = drawing === undefined ? [] : countCells(drawing)
   const label = drawing === undefined
@@ -143,19 +131,17 @@ export function StatusReadout({ project, state, t, seat = 'header' }: StatusRead
   return (
     <Tooltip label={() => hintOf(project, state, t)} side="bottom" delayMs={400}>
       <div
-        className={clsx(css.root, seat === 'dock' && css.dock, stale && css.stale)}
+        className={clsx(css.root, stale && css.stale)}
         role="group"
-        // Named in the label whichever seat this is: a reader who cannot see
-        // the hero's workspace chip above it still needs to know which project
-        // these counts are about.
+        // The project is named in the label as well as on screen: a screen
+        // reader meets these counts on their own, with none of the row around
+        // them to say which project they are about.
         aria-label={label === undefined ? `${project.title}` : `${project.title}: ${label}`}
       >
-        {named && (
-          <span className={css.item}>
-            <IconFolderOpenOutline16 size={14} className={css.glyph} />
-            <span className={css.title}>{project.title}</span>
-          </span>
-        )}
+        <span className={css.item}>
+          <IconFolderOpenOutline16 size={14} className={css.glyph} />
+          <span className={css.title}>{project.title}</span>
+        </span>
         {drawing !== undefined && (
           <span className={css.item}>
             <IconBranchOutline16 size={14} className={css.glyph} />

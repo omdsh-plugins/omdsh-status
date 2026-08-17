@@ -4,24 +4,25 @@
  * Two seats, both in slots the harness already declares, so no SlotMap merge
  * belongs here: this package contributes entries and declares nothing.
  *
- * - `conversation.session.header.utilities` — ui-conversation's right-hand
+ * - `conversation.session.header.utilities` (ui-conversation) — the right-hand
  *   header row, the readout's home;
- * - `conversation.input.dock` — the row above the composer card, where the
- *   understudy stands while the header is away.
+ * - `shell.overlay` (ui-layout) — the frame-wide floating layer, where the
+ *   same readout holds that row's corner while the header is away.
  *
- * Both slots are session-scoped while the two feeds behind them are
- * page-scoped, which is why the feeds arrive through the reserved `hooks`
- * inject compartment rather than declared stores: a store handle mounts under
- * one scope and one only. The host half is reached over same-origin HTTP, not
- * over ctx.
+ * The two sit in DIFFERENT SCOPES — session for the header, root for the
+ * overlay — and the two feeds behind them are page-scoped, which is why the
+ * feeds arrive through the reserved `hooks` inject compartment rather than
+ * declared stores: a store handle mounts under one scope and one only. The host
+ * half is reached over same-origin HTTP, not over ctx.
  * @module @omdsh-plugins/omdsh-status/src/client/contract
  */
 
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-runtime/client'
-// Type-only: pulls ui-conversation's SlotMap merge (the target slots) into this
-// program. A value import would be a purity error.
+// Type-only: pulls ui-conversation's and ui-layout's SlotMap merges (the two
+// target slots) into this program. A value import would be a purity error.
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { StatusState } from './feed.ts'
 import type { ProjectState } from './project.ts'
 
@@ -38,7 +39,7 @@ export interface StatusInjected {
   }
   /**
    * Announce that the header seat is drawn for one conversation, so the
-   * understudy stands down.
+   * stand-in stands down.
    * @param sessionId - the conversation the header entry is rendering for.
    * @returns the release; called when that entry unmounts.
    */
@@ -51,8 +52,8 @@ export type HeaderStatusProps =
   & InjectFace<StatusInjected>
   & PropsLocale<'omdsh-status'>
 
-/** Full props of the understudy in the row above the composer card. */
-export type DockStatusProps =
-  PropsRuntime<'conversation.input.dock'>
+/** Full props of the stand-in on the frame's floating layer. */
+export type OverlayStatusProps =
+  PropsRuntime<'shell.overlay'>
   & InjectFace<StatusInjected>
   & PropsLocale<'omdsh-status'>

@@ -8,16 +8,17 @@
  *   with the counts of what has changed. The slot renders in the header's
  *   trailing cluster; an `order` below the harness's default keeps the readout
  *   left of the log button rather than right of it.
- * - `conversation.input.dock` (ui-conversation) — the same readout in the row
- *   above the composer card, for the conversations whose header the harness is
- *   not drawing at all. That is a blank one, which is the moment the answer is
- *   worth most: a new session in a project, about to be told what to do in it.
- *   Exactly one of the two ever draws; see [seats](./seats.tsx).
+ * - `shell.overlay` (ui-layout) — the same readout on the same pixels, for the
+ *   conversations whose header the harness is not drawing at all. That is a
+ *   blank one, which is the moment the answer is worth most: a new session in a
+ *   project, about to be told what to do in it. Exactly one of the two ever
+ *   draws, and the second lands where the first would have been; see
+ *   [seats](./seats.tsx) and [header-anchor](./header-anchor.ts).
  *
- * Nothing here is a harness change: the slot is a published seat, the
- * registration goes through `slots.inject()` (which waits for the declaration,
+ * Nothing here is a harness change: both slots are published seats, both
+ * registrations go through `slots.inject()` (which waits for the declaration,
  * withdraws with it, and re-registers if it returns), and removing this
- * plugin's row removes the readout and the poll behind it.
+ * plugin's row removes both surfaces and the poll behind them.
  *
  * One companion is READ and never required: `sessionModes`, on a restricted
  * fiber, so a chat gets no readout and no poll (see [modes](./modes.ts)). A
@@ -39,19 +40,24 @@ import { ChatWatch, SESSION_MODES } from './modes.ts'
 import type { IModeSegments } from './modes.ts'
 import { NO_PROJECT, projectOf } from './project.ts'
 import type { ProjectState } from './project.ts'
-import { DockStatus, HeaderStatus } from './seats.tsx'
+import { HeaderStatus, OverlayStatus } from './seats.tsx'
 
 export type { StatusState } from './feed.ts'
 export { INITIAL_STATUS_STATE, POLL_INTERVAL_MS, StatusFeed } from './feed.ts'
 export type { StatusFeedDeps } from './feed.ts'
 export { StatusRequestError, fetchGitStatus } from './api.ts'
-export type { StatusInjected, HeaderStatusProps, DockStatusProps } from './contract.ts'
+export type { StatusInjected, HeaderStatusProps, OverlayStatusProps } from './contract.ts'
 export { HeaderSeats } from './header-seat.ts'
+export {
+  FURNITURE_GAP, HEADER_ROW_HEIGHT, STRIP_ATTRIBUTE, centerColumn, hasConversationHeader,
+  headerPadding, innerFurnitureLeft, overlayFurniture, placeStrip, useHeaderAnchor,
+} from './header-anchor.ts'
+export type { Box, HeaderAnchor } from './header-anchor.ts'
 export { CHAT_SEGMENT, ChatWatch, SESSION_MODES } from './modes.ts'
 export type { IModeSegments, ModeSegmentLike } from './modes.ts'
 export { basenameOf, NO_PROJECT, projectOf } from './project.ts'
 export type { ProjectState } from './project.ts'
-export { DockStatus, HeaderStatus } from './seats.tsx'
+export { HeaderStatus, OverlayStatus } from './seats.tsx'
 export { StatusReadout } from './StatusReadout.tsx'
 export type { StatusReadoutProps } from './StatusReadout.tsx'
 export type { StatusKey } from './locales.ts'
@@ -79,13 +85,16 @@ const NS = 'omdsh-status'
 export const UTILITIES_ORDER = -1
 
 /**
- * Where the understudy sits in the row above the composer card.
+ * Where the stand-in sits on the overlay layer.
  *
- * Below the default, so it stays the line closest to the hero's own workspace
- * chip: a queue row or a todo strip registered later is about the work, and
- * this is about where the work will happen.
+ * Above the standing panels a deployment may float there, since it holds a
+ * header row's corner, and below anything summoned over the app. The same band
+ * the collection's other header stand-ins take (`omdsh-sidepanel` at -9,
+ * `omdsh-sidechat` and `omdsh-usage` at -8); this readout is the innermost of
+ * them, and the order is what makes that a stated place in the band rather
+ * than a tie broken by plugin load order.
  */
-export const DOCK_ORDER = -1
+export const OVERLAY_ORDER = -7
 
 /** Required services (cordis fiber inject). */
 export const inject = ['slots', 'sessions', 'workspaces', 'locale']
@@ -197,22 +206,21 @@ export function apply(ctx: ClientContext): void {
     inject: injected,
   }, HeaderStatus))
 
-  // The understudy, for the conversations whose header the harness is not
+  // The stand-in, for the conversations whose header the harness is not
   // drawing — a blank one, which is exactly when a person is deciding what to
   // do in this project. It stands down on its own the moment the header entry
   // above announces itself; see [seats](./seats.tsx).
   //
-  // The row ABOVE the card rather than the band under it, which is where an
-  // ambient readout would otherwise belong: `conversation.composer.dock` is
-  // not rendered at all while a conversation is blank (it is the shipped stats
-  // line's home, and there are no stats yet), and blank is the only state this
-  // entry exists for. Above the card it lands under the hero's own workspace
-  // chip, which is where a person is already looking.
-  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-    name: 'conversation.input.dock',
+  // The frame's floating layer rather than a seat inside the hero, because the
+  // readout should not MOVE when the header comes and goes: no slot inside the
+  // conversation column can put it where the utility row is, and a second
+  // position is a second thing to find. From here it holds that row's own
+  // corner, and the first turn simply hands the pixels back.
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay',
     id: 'omdsh-status-understudy',
-    order: DOCK_ORDER,
+    order: OVERLAY_ORDER,
     locale: NS,
     inject: injected,
-  }, DockStatus))
+  }, OverlayStatus))
 }

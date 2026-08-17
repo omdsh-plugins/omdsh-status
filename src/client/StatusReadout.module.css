@@ -22,15 +22,23 @@
   cursor: default;
 }
 
-/* The understudy's row above the composer card, on the blank hero screen. It
-   lands under the hero's own workspace chip, which is centred on the column, so
-   this is centred too — a readout standing in for a row belongs where that
-   row's content belongs, not wherever the flow happens to put it. */
-.dock {
+/* The stand-in holding the utility row's own corner while the header is not
+   drawing one. Fixed, because it is placed against the column in viewport px
+   (header-anchor.ts) rather than by any flow it sits in. */
+.strip {
+  position: fixed;
+  /* Above the standing panels a deployment may float here, and below anything
+     summoned over the app — the same band the other header stand-ins use. A
+     fixed box is its own stacking context and the tooltip bubble renders
+     INSIDE it (the primitive positions bubbles off the anchor rect rather than
+     portalling them out), so anything less would put the bubble under a
+     neighbouring panel instead of over it. */
+  z-index: 40;
   display: flex;
-  justify-content: center;
-  width: 100%;
-  padding: 2px 0 6px;
+  align-items: center;
+  /* Pointer events are off on the floating layer by contract, and the tooltip
+     needs a hover to open. */
+  pointer-events: auto;
 }
 
 .item {

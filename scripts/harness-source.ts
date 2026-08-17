@@ -53,6 +53,7 @@ const HARNESS_PACKAGES: Readonly<Record<string, string>> = {
   '@deepseek-ai/dsh-client-locale': join('packages', 'client', 'locale'),
   '@deepseek-ai/dsh-client-runtime': join('packages', 'client', 'runtime'),
   '@deepseek-ai/dsh-client-ui-conversation': join('packages', 'client', 'ui-conversation'),
+  '@deepseek-ai/dsh-client-ui-layout': join('packages', 'client', 'ui-layout'),
   '@deepseek-ai/dsh-client-ui-primitives': join('packages', 'client', 'ui-primitives'),
   '@deepseek-ai/dsh-client-ui-slots': join('packages', 'client', 'ui-slots'),
   '@deepseek-ai/dsh-host-webserver': join('packages', 'host', 'webserver'),
