@@ -1,7 +1,7 @@
 {
   "name": "@omdsh-plugins/omdsh-status",
   "description": "Current project and its git state at a glance for the DeepSeek Harness web GUI: the project name with its branch and change counts, in the Work window's conversation header, left of the Session log export button",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "license": "MIT",
   "repository": {

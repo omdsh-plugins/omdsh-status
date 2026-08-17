@@ -41,10 +41,17 @@ Each half reads from whoever already knows:
   lists move, the readout follows.
 - **The host runs git.** A browser cannot read `.git`, so the host half
   resolves the session's working directory and runs
-  `git status --porcelain=v1 --branch --no-optional-locks`, then answers with
-  the parsed counts as JSON. **No path list, no diff, no branch graph** ever
-  reaches the browser — only the handful of numbers it draws — and the route
-  sits behind the same trust check as `/api`.
+  `git --no-optional-locks -C <dir> status --porcelain=v1 --branch`, then
+  answers with the parsed counts as JSON. **No path list, no diff, no branch
+  graph** ever reaches the browser — only the handful of numbers it draws —
+  and the route sits behind the same trust check as `/api`.
+- **A chat is not a project.** When a mode system is composed
+  (`@omdsh-plugins/omdsh-base` with `@omdsh-plugins/omdsh-chatmode`), a
+  conversation it classifies as a chat gets no readout and no poll: its
+  workspace is the managed one under the harness's own home, which is a
+  directory the harness keeps rather than one anybody chose. The rule is read
+  from `sessionModes` rather than re-derived, so the readout and the mode
+  switch cannot disagree.
 
 The poll is kept cheap: one directory's git answer is shared across every open
 page for two seconds, a visible page re-asks every four seconds, background
@@ -59,6 +66,12 @@ cached persistence listing.
   honest answer.
 - **No conversation is selected, or it belongs to no workspace.** The readout
   renders nothing; the blank state has no project to name yet.
+- **Chat mode.** The readout renders nothing and the poll stops: a chat names
+  no project. Switch to Work and both return.
+- **No mode system is composed.** Nothing is a chat, so nothing hides — the
+  readout behaves exactly as it did before the rule existed. `sessionModes` is
+  read on a restricted fiber and never injected, so its absence costs this
+  behaviour and nothing else.
 - **Code mode has replaced the conversation column with a terminal.** The
   header is gone, so the readout is too — it lives on the header, it does not
   chase windows. Switch back to Work and it returns.
@@ -85,10 +98,13 @@ dsh plugin --profile web remove @omdsh-plugins/omdsh-status
 **Nothing here is a precondition.** Every service either half injects —
 `webServer`, `webRuntime`, `sessions` on the host; `slots`, `sessions`,
 `workspaces`, `locale` on the page — is a harness service, and the seat
-registers through `slots.inject`. A profile with only this plugin installed
-starts and works: without a git repository it shows the project name alone,
-and without a conversation it shows nothing. Removing it takes the readout,
-the route, and the poll with it — the harness itself is untouched.
+registers through `slots.inject`. The one companion service it reads,
+`sessionModes`, is reached on a restricted fiber inside `apply`, so a profile
+without a mode system boots normally and simply hides nothing. A profile with
+only this plugin installed starts and works: without a git repository it shows
+the project name alone, and without a conversation it shows nothing. Removing
+it takes the readout, the route, and the poll with it — the harness itself is
+untouched.
 
 ## Commands
 
@@ -102,10 +118,16 @@ pnpm run harness:npm                                # back to the registry pin b
 pnpm run check:harness-pin                          # fails while any harness dep is still linked
 ```
 
-The pure logic (porcelain parsing, project derivation, polling rules, route
-behaviour) tests under plain node; the browser-side slot registration cannot
-run against a published harness pin because published packages ship no
-sources — that half is exercised under `harness:local`.
+The pure logic (porcelain parsing, project derivation, the chat gate, polling
+rules, route behaviour) tests under plain node; the browser-side slot
+registration cannot run against a published harness pin because published
+packages ship no sources — that half is exercised under `harness:local`.
+
+`tests/git.run.spec.ts` is the one spec that spawns git, in a throwaway
+repository it creates itself. It earns the milliseconds: a parser spec cannot
+ask whether git accepts the command being run, and the released argv put
+`--no-optional-locks` — an option of `git`, not of `git status` — after the
+subcommand, so every read exited 129 and every repository read as "no git".
 
 ## Known limitations
 
