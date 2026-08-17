@@ -13,6 +13,10 @@
  * registration goes through `slots.inject()` (which waits for the declaration,
  * withdraws with it, and re-registers if it returns), and removing this
  * plugin's row removes the readout and the poll behind it.
+ *
+ * One companion is READ and never required: `sessionModes`, on a restricted
+ * fiber, so a chat gets no readout and no poll (see [modes](./modes.ts)). A
+ * profile without a mode system behaves exactly as this plugin did before.
  * @module @omdsh-plugins/omdsh-status/client
  */
 
@@ -25,6 +29,8 @@ import type { StatusInjected } from './contract.ts'
 import { INITIAL_STATUS_STATE, StatusFeed } from './feed.ts'
 import type { StatusState } from './feed.ts'
 import { en, zh, type StatusKey } from './locales.ts'
+import { ChatWatch, SESSION_MODES } from './modes.ts'
+import type { IModeSegments } from './modes.ts'
 import { NO_PROJECT, projectOf } from './project.ts'
 import type { ProjectState } from './project.ts'
 import { StatusReadout } from './StatusReadout.tsx'
@@ -34,6 +40,8 @@ export { INITIAL_STATUS_STATE, POLL_INTERVAL_MS, StatusFeed } from './feed.ts'
 export type { StatusFeedDeps } from './feed.ts'
 export { StatusRequestError, fetchGitStatus } from './api.ts'
 export type { StatusInjected, HeaderStatusProps } from './contract.ts'
+export { CHAT_SEGMENT, ChatWatch, SESSION_MODES } from './modes.ts'
+export type { IModeSegments, ModeSegmentLike } from './modes.ts'
 export { basenameOf, NO_PROJECT, projectOf } from './project.ts'
 export type { ProjectState } from './project.ts'
 export { StatusReadout } from './StatusReadout.tsx'
@@ -84,9 +92,17 @@ export function apply(ctx: ClientContext): void {
   const projectStore = createSnapshotStore<ProjectState>(NO_PROJECT)
   const statusStore = createSnapshotStore<StatusState>(INITIAL_STATUS_STATE)
 
+  // Which conversations are chats, once a mode system is composed — see
+  // [modes](./modes.ts). Until one is, nothing is a chat and nothing hides.
+  const chats = new ChatWatch()
+
   /** Re-derive the project from the live lists, and only publish when it moved. */
   const publishProject = (): void => {
-    const next = projectOf(sessions.list.getSnapshot(), workspaces.list.getSnapshot())
+    const next = projectOf(
+      sessions.list.getSnapshot(),
+      workspaces.list.getSnapshot(),
+      sessionId => chats.holds(sessionId),
+    )
     const held = projectStore.getSnapshot()
     if (held.title === next.title && held.path === next.path) return
     projectStore.set(next)
@@ -100,17 +116,47 @@ export function apply(ctx: ClientContext): void {
     return () => { for (const stop of stops) stop() }
   }, 'omdsh-status: derived project')
 
+  // The mode system, when one is composed. A RESTRICTED fiber rather than this
+  // package's own `inject`: naming another plugin's service there leaves the
+  // entry pending forever in a profile without it, which fails the boot audit
+  // and takes the whole page down (rule 9 of the conventions).
+  ctx.inject([SESSION_MODES], (mctx) => {
+    const modes = mctx.get(SESSION_MODES) as unknown as IModeSegments | undefined
+    if (modes === undefined) return
+    mctx.effect(() => chats.follow(modes, publishProject), 'omdsh-status: no readout on a chat')
+  })
+
+  /**
+   * The conversation the poll is FOR: the current one, and only while it names
+   * a project.
+   *
+   * Derived from the published project rather than from the selection, so the
+   * two never disagree — the readout draws nothing without a project, and
+   * spending a `git status` every four seconds on a directory nothing is going
+   * to draw is the waste this plugin already refuses for a background tab.
+   * @returns the conversation to report on, or undefined for none.
+   */
+  const polledSession = (): string | undefined => {
+    if (projectStore.getSnapshot().title === undefined) return undefined
+    return sessions.list.getSnapshot().current
+  }
+
   const feed = new StatusFeed({
     store: statusStore,
-    currentSession: () => sessions.list.getSnapshot().current,
+    currentSession: polledSession,
     onSessionChange: (listener) => {
-      let last = sessions.list.getSnapshot().current
-      return sessions.list.subscribe(() => {
-        const next = sessions.list.getSnapshot().current
+      let last = polledSession()
+      const check = (): void => {
+        const next = polledSession()
         if (next === last) return
         last = next
         listener()
-      })
+      }
+      // Both sources: the selection moves on a navigation, and the project
+      // moves when the workspace list lands — or when a mode plugin arrives
+      // and the conversation on screen turns out to be a chat.
+      const stops = [sessions.list.subscribe(check), projectStore.subscribe(check)]
+      return () => { for (const stop of stops) stop() }
     },
     load: (sessionId, signal) => fetchGitStatus(sessionId, signal),
   })

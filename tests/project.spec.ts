@@ -69,4 +69,24 @@ describe('projectOf', () => {
     const state = projectOf(sessions('s1', { s1: {} }), workspaces([]))
     expect(state).toEqual(NO_PROJECT)
   })
+
+  it('names no project for a chat, workspace and all', () => {
+    // A chat HAS a workspace — the managed one under the harness's own home —
+    // and that is exactly what must not be drawn as a project.
+    const state = projectOf(
+      sessions('s1', { s1: { cwd: '/Users/me/.dsh/chat' } }),
+      workspaces([{ workspaceId: 'w1', path: '/Users/me/.dsh/chat', title: 'Chat', sessionIds: ['s1'] }]),
+      id => id === 's1',
+    )
+    expect(state).toEqual(NO_PROJECT)
+  })
+
+  it('names the project of a conversation the mode system does not call a chat', () => {
+    const state = projectOf(
+      sessions('s1', {}),
+      workspaces([{ workspaceId: 'w1', path: '/Users/me/projects/alpha', title: 'Alpha', sessionIds: ['s1'] }]),
+      () => false,
+    )
+    expect(state).toEqual({ title: 'Alpha', path: '/Users/me/projects/alpha' })
+  })
 })

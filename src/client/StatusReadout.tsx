@@ -13,11 +13,12 @@
  * different would need a legend the header has no room for.
  *
  * What it does NOT show is equally deliberate. While no conversation is
- * current the readout renders nothing — there is no project to name. While
- * the first git answer is in flight the git half is simply absent rather
- * than three dashes flickering in. And a directory outside any repository
- * shows the project name alone: "no git" is the tooltip's business, not the
- * row's.
+ * current the readout renders nothing — there is no project to name, and a
+ * chat is the same answer for a different reason (see
+ * [modes](./modes.ts)). While the first git answer is in flight the git half
+ * is simply absent rather than three dashes flickering in. And a directory
+ * outside any repository shows the project name alone: "no git" is the
+ * tooltip's business, not the row's.
  * @module @omdsh-plugins/omdsh-status/src/client/StatusReadout
  */
 

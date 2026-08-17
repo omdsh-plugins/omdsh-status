@@ -9,6 +9,10 @@
  * any workspace (none is selected, or the list has not landed yet) answers no
  * project, and the badge renders nothing rather than guessing.
  *
+ * A CHAT answers no project either, for a different reason: it has a workspace
+ * — the managed one under the harness's own home — and that workspace is not a
+ * project anybody chose. See [modes](./modes.ts) for who decides that.
+ *
  * Pure on purpose: the derivation is the part worth testing, and it tests
  * from a bare clone against hand-rolled snapshots.
  * @module @omdsh-plugins/omdsh-status/src/client/project
@@ -38,11 +42,20 @@ export function basenameOf(path: string): string {
  * Derive the current project from the live lists.
  * @param sessions - the session list (current selection, per-session cwd).
  * @param workspaces - the workspace list (title, path, member sessions).
+ * @param chats - whether one conversation is a chat, as the composed mode
+ * system answers; omitted (no mode system) nothing is one.
  * @returns the project, or {@link NO_PROJECT} when nothing names one.
  */
-export function projectOf(sessions: SessionListState, workspaces: WorkspaceListState): ProjectState {
+export function projectOf(
+  sessions: SessionListState,
+  workspaces: WorkspaceListState,
+  chats?: (sessionId: string) => boolean,
+): ProjectState {
   const current = sessions.current
   if (current === undefined) return NO_PROJECT
+  // Before the workspace lookup, not after: a chat HAS a workspace, and the
+  // point is that having one does not make it a project.
+  if (chats?.(current) === true) return NO_PROJECT
   const workspace = workspaces.items.find(item => item.sessionIds.includes(current))
   if (workspace !== undefined) {
     // The host seeds the title from the path basename at create and trims
