@@ -20,11 +20,23 @@ one count drawn in the alarm colour, because a row where every glyph shouts
 says nothing. The tooltip carries the full directory, every count in words,
 and why the figures are stale when a refresh failed.
 
+A conversation that has not started yet has no header at all — the harness
+hides it — so the same answer stands one line above the composer instead,
+under the new-session screen's own workspace chip:
+
+```
+        📁 demo-project ⌄   ⚙ Standard mode ⌄
+                ⎇ main ~1 ?1
+  ┌──────────────────────────────────────────────┐
+  │ Describe what you want to build              │
+```
+
 ## What it adds
 
 | Surface | Where it comes from |
 |---|---|
 | The readout left of the Session log button in the conversation header | `conversation.session.header.utilities`, ui-conversation's trailing row — `order: -1` keeps it left of the harness's default-order utilities |
+| The branch line above the composer on a new session | `conversation.input.dock` — the understudy, for the conversations whose header the harness is not drawing |
 | `GET /omdsh-status/status` | `webServer`, behind the same browser-trust fence as the `/api` gateway |
 
 There is no settings namespace. Nothing here needs a person's decision — the
@@ -45,6 +57,15 @@ Each half reads from whoever already knows:
   answers with the parsed counts as JSON. **No path list, no diff, no branch
   graph** ever reaches the browser — only the handful of numbers it draws —
   and the route sits behind the same trust check as `/api`.
+- **A new session gets the same answer, in a different seat.** The harness
+  hides the whole session header while a conversation is still blank — which is
+  exactly when the branch is worth knowing, since you are about to say what to
+  do in this project. So an understudy stands in the row above the composer,
+  one line under the hero's own workspace chip, and says the half that chip
+  does not: `⎇ main ~1 ?1`. It stands down the moment the header entry
+  announces itself, so the two never show at once — and that is read off the
+  header entry's own mount rather than off "is the conversation blank", which
+  is ui-conversation's rule to change, not this plugin's to copy.
 - **A chat is not a project.** When a mode system is composed
   (`@omdsh-plugins/omdsh-base` with `@omdsh-plugins/omdsh-chatmode`), a
   conversation it classifies as a chat gets no readout and no poll: its
@@ -61,11 +82,13 @@ cached persistence listing.
 ## When pieces are missing
 
 - **The directory is not in a repository, git is not installed, or the command
-  times out.** The readout shows the project name alone, and the tooltip says
-  "not a git repository". None of these are errors — "no git here" is the
+  times out.** In the header the readout shows the project name alone, and the
+  tooltip says "not a git repository". Above the composer it draws nothing at
+  all: the workspace chip a line up already names the project, and with no git
+  there is nothing to add. None of these are errors — "no git here" is the
   honest answer.
-- **No conversation is selected, or it belongs to no workspace.** The readout
-  renders nothing; the blank state has no project to name yet.
+- **No conversation is selected, or it belongs to no workspace.** Both seats
+  render nothing; there is no project to name yet.
 - **Chat mode.** The readout renders nothing and the poll stops: a chat names
   no project. Switch to Work and both return.
 - **No mode system is composed.** Nothing is a chat, so nothing hides — the
@@ -73,14 +96,27 @@ cached persistence listing.
   read on a restricted fiber and never injected, so its absence costs this
   behaviour and nothing else.
 - **Code mode has replaced the conversation column with a terminal.** The
-  header is gone, so the readout is too — it lives on the header, it does not
-  chase windows. Switch back to Work and it returns.
+  header and the composer go with it, so both seats do — the readout lives on
+  them, it does not chase windows. Switch back to Work and it returns.
 
 ## Install
 
 ```sh
-dsh plugin --profile web add @omdsh-plugins/omdsh-status
+npx @omdsh-plugins/omdsh-plughub add omdsh-status
 ```
+
+That is the [plugin hub](https://github.com/omdsh-plugins/omdsh-plughub)'s
+installer with argv where the button was. It resolves this plugin from the
+collection's [registry](https://github.com/omdsh-plugins/registry), installs it
+from its GitHub repository, and writes the pnpm build-allowlist entry a bare
+`dsh plugin add github:…` would leave to you — the entry carries the commit pnpm
+resolved, so it can be copied out of a failure and never written down in
+advance.
+
+`dsh plugin --profile web add @omdsh-plugins/omdsh-status` is **not** that command yet:
+this package is not on npm, and pnpm answers `ERR_PNPM_FETCH_404`. The same
+install is also a button, on this plugin's card in **Settings → Plugins → Plugin
+hub**, once the hub itself is in the profile.
 
 Or from a checkout — the form an unpublished build needs:
 
@@ -131,10 +167,11 @@ subcommand, so every read exited 129 and every repository read as "no git".
 
 ## Known limitations
 
-- **The seat is borrowed.** The readout lives on the conversation header's
-  trailing row, which the harness hides while a conversation is still blank
-  and which Code mode replaces with a terminal. In both states the readout is
-  simply not drawn — it degrades to nothing rather than to something wrong.
+- **Both seats are borrowed.** The readout lives on the conversation header's
+  trailing row and, while that row is away, in the composer's own. Code mode
+  replaces the whole column with a terminal and takes both with it; there the
+  readout is simply not drawn, which degrades to nothing rather than to
+  something wrong.
 - **The counts are a poll, not a stream.** A change shows up on the next poll,
   so the badge can be up to a few seconds behind the index, and a poll that
   fails keeps the previous figures dimmed until one succeeds.

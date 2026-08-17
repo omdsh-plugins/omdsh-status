@@ -1,5 +1,5 @@
 /**
- * Project and git status at a glance, browser half. One entry into a slot the
+ * Project and git status at a glance, browser half. Two entries into slots the
  * harness already declares, over one poll:
  *
  * - `conversation.session.header.utilities` (ui-conversation) — the readout in
@@ -8,6 +8,11 @@
  *   with the counts of what has changed. The slot renders in the header's
  *   trailing cluster; an `order` below the harness's default keeps the readout
  *   left of the log button rather than right of it.
+ * - `conversation.input.dock` (ui-conversation) — the same readout in the row
+ *   above the composer card, for the conversations whose header the harness is
+ *   not drawing at all. That is a blank one, which is the moment the answer is
+ *   worth most: a new session in a project, about to be told what to do in it.
+ *   Exactly one of the two ever draws; see [seats](./seats.tsx).
  *
  * Nothing here is a harness change: the slot is a published seat, the
  * registration goes through `slots.inject()` (which waits for the declaration,
@@ -29,22 +34,26 @@ import type { StatusInjected } from './contract.ts'
 import { INITIAL_STATUS_STATE, StatusFeed } from './feed.ts'
 import type { StatusState } from './feed.ts'
 import { en, zh, type StatusKey } from './locales.ts'
+import { HeaderSeats } from './header-seat.ts'
 import { ChatWatch, SESSION_MODES } from './modes.ts'
 import type { IModeSegments } from './modes.ts'
 import { NO_PROJECT, projectOf } from './project.ts'
 import type { ProjectState } from './project.ts'
-import { StatusReadout } from './StatusReadout.tsx'
+import { DockStatus, HeaderStatus } from './seats.tsx'
 
 export type { StatusState } from './feed.ts'
 export { INITIAL_STATUS_STATE, POLL_INTERVAL_MS, StatusFeed } from './feed.ts'
 export type { StatusFeedDeps } from './feed.ts'
 export { StatusRequestError, fetchGitStatus } from './api.ts'
-export type { StatusInjected, HeaderStatusProps } from './contract.ts'
+export type { StatusInjected, HeaderStatusProps, DockStatusProps } from './contract.ts'
+export { HeaderSeats } from './header-seat.ts'
 export { CHAT_SEGMENT, ChatWatch, SESSION_MODES } from './modes.ts'
 export type { IModeSegments, ModeSegmentLike } from './modes.ts'
 export { basenameOf, NO_PROJECT, projectOf } from './project.ts'
 export type { ProjectState } from './project.ts'
+export { DockStatus, HeaderStatus } from './seats.tsx'
 export { StatusReadout } from './StatusReadout.tsx'
+export type { StatusReadoutProps } from './StatusReadout.tsx'
 export type { StatusKey } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -68,6 +77,15 @@ const NS = 'omdsh-status'
  * which is the slot system's stated answer to "just left of the log button".
  */
 export const UTILITIES_ORDER = -1
+
+/**
+ * Where the understudy sits in the row above the composer card.
+ *
+ * Below the default, so it stays the line closest to the hero's own workspace
+ * chip: a queue row or a todo strip registered later is about the work, and
+ * this is about where the work will happen.
+ */
+export const DOCK_ORDER = -1
 
 /** Required services (cordis fiber inject). */
 export const inject = ['slots', 'sessions', 'workspaces', 'locale']
@@ -95,6 +113,10 @@ export function apply(ctx: ClientContext): void {
   // Which conversations are chats, once a mode system is composed — see
   // [modes](./modes.ts). Until one is, nothing is a chat and nothing hides.
   const chats = new ChatWatch()
+
+  // Which conversations have the readout in their header right now, so the
+  // understudy under the composer never doubles it.
+  const seats = new HeaderSeats(createSnapshotStore<readonly string[]>([]))
 
   /** Re-derive the project from the live lists, and only publish when it moved. */
   const publishProject = (): void => {
@@ -162,13 +184,35 @@ export function apply(ctx: ClientContext): void {
   })
   ctx.effect(() => feed.start(), 'omdsh-status: status poll')
 
+  const injected = (): StatusInjected => ({
+    hooks: { status: statusStore, project: projectStore, headerSeats: seats.store },
+    claimHeaderSeat: sessionId => seats.claim(sessionId),
+  })
+
   ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
     name: 'conversation.session.header.utilities',
     id: 'omdsh-status',
     order: UTILITIES_ORDER,
     locale: NS,
-    inject: (): StatusInjected => ({
-      hooks: { status: statusStore, project: projectStore },
-    }),
-  }, StatusReadout))
+    inject: injected,
+  }, HeaderStatus))
+
+  // The understudy, for the conversations whose header the harness is not
+  // drawing — a blank one, which is exactly when a person is deciding what to
+  // do in this project. It stands down on its own the moment the header entry
+  // above announces itself; see [seats](./seats.tsx).
+  //
+  // The row ABOVE the card rather than the band under it, which is where an
+  // ambient readout would otherwise belong: `conversation.composer.dock` is
+  // not rendered at all while a conversation is blank (it is the shipped stats
+  // line's home, and there are no stats yet), and blank is the only state this
+  // entry exists for. Above the card it lands under the hero's own workspace
+  // chip, which is where a person is already looking.
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock',
+    id: 'omdsh-status-understudy',
+    order: DOCK_ORDER,
+    locale: NS,
+    inject: injected,
+  }, DockStatus))
 }

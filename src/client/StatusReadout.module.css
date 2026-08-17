@@ -22,6 +22,17 @@
   cursor: default;
 }
 
+/* The understudy's row above the composer card, on the blank hero screen. It
+   lands under the hero's own workspace chip, which is centred on the column, so
+   this is centred too — a readout standing in for a row belongs where that
+   row's content belongs, not wherever the flow happens to put it. */
+.dock {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 2px 0 6px;
+}
+
 .item {
   display: inline-flex;
   align-items: center;

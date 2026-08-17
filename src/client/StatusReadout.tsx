@@ -1,6 +1,11 @@
 /**
- * The readout: the project's name, and beside it the branch with the counts
- * of what has changed.
+ * The readout itself: the project's name, and beside it the branch with the
+ * counts of what has changed.
+ *
+ * The visual only — which seat it is drawn in, and whether that seat should be
+ * drawing it at all, is [seats](./seats.tsx)'s business. One component for both
+ * because they are the same readout in two places, and a second copy would be
+ * two things to keep looking alike.
  *
  * It is a READOUT, not a control — nothing here is pressable, nothing opens a
  * panel. So it is styled as quiet text at the header row's own weight rather
@@ -18,7 +23,9 @@
  * [modes](./modes.ts)). While the first git answer is in flight the git half
  * is simply absent rather than three dashes flickering in. And a directory
  * outside any repository shows the project name alone: "no git" is the
- * tooltip's business, not the row's.
+ * tooltip's business, not the row's — except above the composer, where the
+ * project name is already on screen and a readout with nothing to add draws
+ * nothing at all.
  * @module @omdsh-plugins/omdsh-status/src/client/StatusReadout
  */
 
@@ -27,13 +34,33 @@ import { IconBranchOutline16, IconFolderOpenOutline16, Tooltip } from '@deepseek
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { GitStatus } from '../shared.ts'
 import { changeCount, isClean } from '../shared.ts'
-import type { HeaderStatusProps } from './contract.ts'
 import type { StatusState } from './feed.ts'
 import type { ProjectState } from './project.ts'
 import css from './StatusReadout.module.css'
 
 /** Copy for this plugin's namespace. */
 type T = TranslateNS<'omdsh-status'>
+
+/**
+ * What the readout draws, whichever seat is drawing it.
+ *
+ * The seat changes what is worth saying. In the header the readout is the only
+ * thing naming the project, so it names it. Above the composer it stands on
+ * the hero screen, one line under that screen's own workspace chip — so it says
+ * the half the chip does not: the branch and the counts. Repeating the project
+ * name a line below itself is noise, and a git-less directory has nothing to
+ * add there at all.
+ */
+export interface StatusReadoutProps {
+  /** The derived project. */
+  project: ProjectState
+  /** The newest poll's result. */
+  state: StatusState
+  /** Copy. */
+  t: T
+  /** Where it is being drawn. */
+  seat?: 'header' | 'dock'
+}
 
 /** One change-count cell in the compact row: a glyph, a number, a tone. */
 interface CountCell {
@@ -95,16 +122,18 @@ function hintOf(project: ProjectState, state: StatusState, t: T): string {
 
 /**
  * Render the readout.
- * @param props - composed slot props (contract.ts).
+ * @param props - see {@link StatusReadoutProps}.
  * @returns the readout, or nothing while no conversation names a project.
  */
-export function StatusReadout({ useStatus, useProject, t }: HeaderStatusProps) {
-  const project = useProject(current => current)
-  const state = useStatus(current => current)
+export function StatusReadout({ project, state, t, seat = 'header' }: StatusReadoutProps) {
   if (project.title === undefined) return null
 
   const git = state.git
   const drawing = git !== undefined && git !== null ? git : undefined
+  // Above the composer the project is already named a line up, so this seat
+  // exists to add the git half — and adds nothing when there is none.
+  const named = seat === 'header'
+  if (!named && drawing === undefined) return null
   const stale = state.error !== undefined
   const cells = drawing === undefined ? [] : countCells(drawing)
   const label = drawing === undefined
@@ -114,14 +143,19 @@ export function StatusReadout({ useStatus, useProject, t }: HeaderStatusProps) {
   return (
     <Tooltip label={() => hintOf(project, state, t)} side="bottom" delayMs={400}>
       <div
-        className={clsx(css.root, stale && css.stale)}
+        className={clsx(css.root, seat === 'dock' && css.dock, stale && css.stale)}
         role="group"
+        // Named in the label whichever seat this is: a reader who cannot see
+        // the hero's workspace chip above it still needs to know which project
+        // these counts are about.
         aria-label={label === undefined ? `${project.title}` : `${project.title}: ${label}`}
       >
-        <span className={css.item}>
-          <IconFolderOpenOutline16 size={14} className={css.glyph} />
-          <span className={css.title}>{project.title}</span>
-        </span>
+        {named && (
+          <span className={css.item}>
+            <IconFolderOpenOutline16 size={14} className={css.glyph} />
+            <span className={css.title}>{project.title}</span>
+          </span>
+        )}
         {drawing !== undefined && (
           <span className={css.item}>
             <IconBranchOutline16 size={14} className={css.glyph} />
