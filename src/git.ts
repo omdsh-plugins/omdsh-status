@@ -9,11 +9,11 @@
  * repository, git is not installed, or the command outlives its timeout. The
  * badge then shows the project name alone, which is the honest state.
  *
- * The command is `git status --porcelain=v1 --branch --no-optional-locks`:
- * v1's one-line-per-entry format is what the tally walks, `--branch` puts the
- * checked-out branch and its divergence on the `##` header line, and
- * `--no-optional-locks` keeps a poller from ever blocking on — or stealing —
- * a lock a real git operation is holding.
+ * The command is `git --no-optional-locks -C <cwd> status --porcelain=v1
+ * --branch`: v1's one-line-per-entry format is what the tally walks,
+ * `--branch` puts the checked-out branch and its divergence on the `##` header
+ * line, and `--no-optional-locks` keeps a poller from ever blocking on — or
+ * stealing — a lock a real git operation is holding.
  * @module @omdsh-plugins/omdsh-status/src/git
  */
 
@@ -151,6 +151,24 @@ export function parsePorcelainBranch(output: string): GitStatus | null {
   return gitStatusOf(tally)
 }
 
+/**
+ * The argv one status read runs, for one directory.
+ *
+ * The ORDER is the whole content of this function: `--no-optional-locks` and
+ * `-C` are options of `git` itself, not of `git status`, so they belong BEFORE
+ * the subcommand. Behind it, `git status --no-optional-locks` exits 129 with
+ * "unknown option" in every repository — and {@link runGitStatus} reads a
+ * non-zero exit as "no git here", so the wrong order does not fail loudly. It
+ * makes every project on the machine look like a directory outside a
+ * repository, which is the one shape of failure this readout is designed to
+ * render silently.
+ * @param cwd - the directory to report on.
+ * @returns the arguments, subcommand-level options last.
+ */
+export function gitStatusArgs(cwd: string): string[] {
+  return ['--no-optional-locks', '-C', cwd, 'status', '--porcelain=v1', '--branch']
+}
+
 /** What {@link runGitStatus} lets a spec substitute: the spawner and the timeout. */
 export interface GitRunnerOptions {
   /** How long the command may run before it is killed; defaults to {@link GIT_TIMEOUT_MS}. */
@@ -169,8 +187,7 @@ export interface GitChildProcess {
 }
 
 /**
- * Run `git status --porcelain=v1 --branch --no-optional-locks` in one
- * directory.
+ * Run one status read in one directory (see {@link gitStatusArgs}).
  * @param cwd - the directory to report on.
  * @param options - see {@link GitRunnerOptions}.
  * @returns the parsed status, or null for every state that is "no git here":
@@ -179,7 +196,7 @@ export interface GitChildProcess {
 export async function runGitStatus(cwd: string, options: GitRunnerOptions = {}): Promise<GitStatus | null> {
   const timeoutMs = options.timeoutMs ?? GIT_TIMEOUT_MS
   const spawnFn = options.spawn ?? spawn
-  const args = ['-C', cwd, 'status', '--porcelain=v1', '--branch', '--no-optional-locks']
+  const args = gitStatusArgs(cwd)
   return await new Promise<GitStatus | null>((resolve) => {
     let child: ChildProcess | GitChildProcess
     try {

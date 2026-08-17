@@ -26,7 +26,7 @@ import { handleRequest } from './routes.ts'
 import { isTrustedRequest } from './trust-fence.ts'
 import { TtlCache } from './ttl-cache.ts'
 
-export { GIT_TIMEOUT_MS, gitStatusOf, parseBranchHeader, parsePorcelainBranch, runGitStatus, tallyGitLine } from './git.ts'
+export { GIT_TIMEOUT_MS, gitStatusArgs, gitStatusOf, parseBranchHeader, parsePorcelainBranch, runGitStatus, tallyGitLine } from './git.ts'
 export type { BranchHeader, GitChildProcess, GitRunnerOptions, GitTally } from './git.ts'
 export { handleRequest } from './routes.ts'
 export type { RouteDeps } from './routes.ts'
