@@ -1,7 +1,7 @@
 /**
  * Switch which harness this plugin builds against.
  *
- * Two sources, one switch — the shape `omdsh-justchat` and `omdsh-desktop` use
+ * Two sources, one switch — the shape `omdsh-chatmode` and `omdsh-desktop` use
  * for the same problem:
  *
  * - **registry** (default, and the only state that belongs in a commit) — the
