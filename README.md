@@ -79,7 +79,7 @@ Each half reads from whoever already knows:
   read — never another plugin's code, state, or identity — and an empty corner
   is measured as empty: the readout takes the header's own padding.
 - **A chat is not a project.** When a mode system is composed
-  (`@omdsh-plugins/omdsh-base` with `@omdsh-plugins/omdsh-chatmode`), a
+  (`@omdsh-plugins/omdsh-basemode` with `@omdsh-plugins/omdsh-chatmode`), a
   conversation it classifies as a chat gets no readout and no poll: its
   workspace is the managed one under the harness's own home, which is a
   directory the harness keeps rather than one anybody chose. The rule is read

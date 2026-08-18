@@ -9,7 +9,7 @@
  * about the harness, not about anything the reader is doing. So the readout
  * draws nothing there, and polls nothing either.
  *
- * The answer comes from `sessionModes`, the registry `@omdsh-plugins/omdsh-base`
+ * The answer comes from `sessionModes`, the registry `@omdsh-plugins/omdsh-basemode`
  * publishes: it asks each mode which conversations are its own, and the chat
  * segment's rule (`omdsh-chatmode`'s "is it accounted under the Chat
  * workspace") is the same one the mode switch is derived from. Following it
@@ -27,7 +27,7 @@ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-runtime/client'
 
 /**
  * Service name the mode registry is published under, by
- * `@omdsh-plugins/omdsh-base`.
+ * `@omdsh-plugins/omdsh-basemode`.
  *
  * A literal rather than an import: cordis binds services by name at runtime,
  * and a cross-plugin value import is a client-bundle purity error. The name is

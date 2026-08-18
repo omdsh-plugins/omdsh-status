@@ -63,7 +63,7 @@ git 计数是工作目录自己的状态，轮询节奏是固定的。
   一项，所以它的替补去量"已经缩得最靠里的那一个"，然后排在它更里面。邻居量的是相
   反的那一端，于是依赖只往一个方向走，一趟就排定。全程只读框，不读别家插件的代
   码、状态、身份；角是空的就量成空的 —— 读数拿顶栏自己的 padding。
-- **chat 不是项目。** profile 里装了模式系统时（`@omdsh-plugins/omdsh-base`
+- **chat 不是项目。** profile 里装了模式系统时（`@omdsh-plugins/omdsh-basemode`
   加 `@omdsh-plugins/omdsh-chatmode`），被它判定为 chat 的会话既不画读数也不轮询：
   它的 workspace 是 harness 自己 home 底下那个托管目录，是 harness 留的，不是谁选
   的项目。这条规则是从 `sessionModes` 读的，不是自己再推一遍 —— 这样读数和模式开
