@@ -24,6 +24,8 @@ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+// Type-only: pulls sessionId, useSession, and useSessions standard-kit merges.
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { StatusState } from './feed.ts'
 import type { ProjectState } from './project.ts'
 
