@@ -4,12 +4,13 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import type { SessionListState, WorkspaceListState } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { NO_PROJECT, basenameOf, projectOf } from '../src/client/project.ts'
 
 /** A workspace list carrying one workspace, cast through the real face. */
-function workspaces(items: readonly object[]): WorkspaceListState {
-  return { items } as unknown as WorkspaceListState
+function workspaces(items: readonly object[]): WorkspaceSnapshot {
+  return { items } as unknown as WorkspaceSnapshot
 }
 
 /** A session list with one current conversation, cast through the real face. */

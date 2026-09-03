@@ -23,7 +23,7 @@
  * @module @omdsh-plugins/omdsh-status/src/client/modes
  */
 
-import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-runtime/client'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 
 /**
  * Service name the mode registry is published under, by

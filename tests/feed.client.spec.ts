@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import type { SnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { INITIAL_STATUS_STATE, StatusFeed } from '../src/client/feed.ts'
 import type { StatusState } from '../src/client/feed.ts'
 import type { GitStatus } from '../src/shared.ts'

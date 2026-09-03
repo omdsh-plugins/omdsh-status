@@ -29,7 +29,7 @@
  * @module @omdsh-plugins/omdsh-status/src/client/header-seat
  */
 
-import type { SnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 
 /** The conversations whose header is showing the readout. */
 export class HeaderSeats {

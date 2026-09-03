@@ -27,7 +27,7 @@
  * @module @omdsh-plugins/omdsh-status/src/client/feed
  */
 
-import type { SnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { GitStatus } from '../shared.ts'
 
 /** How often a visible page re-asks the host. */

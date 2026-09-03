@@ -18,7 +18,9 @@
  * @module @omdsh-plugins/omdsh-status/src/client/project
  */
 
-import type { SessionListState, SessionId, WorkspaceListState } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 
 /** What the badge draws on the left: the project's name, and its directory. */
 export interface ProjectState {
@@ -48,7 +50,7 @@ export function basenameOf(path: string): string {
  */
 export function projectOf(
   sessions: SessionListState,
-  workspaces: WorkspaceListState,
+  workspaces: WorkspaceSnapshot,
   chats?: (sessionId: string) => boolean,
 ): ProjectState {
   const current = sessions.current
